@@ -32,8 +32,8 @@
 1. 从最新 main 开 `feat/` 或 `fix/` 分支。
 2. 改代码、测试、双语文档与 CHANGELOG（同一个 PR）。
 3. 本地跑 gate，全绿再 push；不要复制 gate 脚本，CI 会通过 `.ci` 运行中心仓的版本。
-4. 开 PR 并按模板勾选；`ci / ci-ok` 通过后由维护者合并。改 CI、AGENTS 或 PR 模板必须加 `ci-change`；
-   `human-approved` 只能由人加，模型不得自行添加。
+4. 开 PR 并按模板勾选。改 CI、AGENTS 或 PR 模板必须加 `ci-change`；`human-approved` 必须体现维护者对当前提交的真实审阅及批准。`ci / ci-ok` 和 `pr-guard / guard` 均通过，且所需标签齐全后，默认由维护者合并。
+   只有本仓在 `main` 生效的规则和实际采用的[中心流程](https://github.com/TLEWA/dsh-plugin-ci/blob/v1/PROCESS.md)均允许时，维护者才可以书面逐次授权代理代加标签或合并，写明 `owner/repo`、PR 编号、完整 head SHA 和具体操作（代加标签另列标签名）。合并须另行授权并核验同一 head 的真实批准与检查；代理不得代替维护者作审阅或批准决定，不得提升权限、绕过检查或在审阅模式下执行操作。本次流程迁移 PR 仍按修改前生效的规则由维护者亲自加所需标签并合并。
 
 ```bash
 npx --yes --package=github:TLEWA/dsh-plugin-ci#v1 dsh-ci-gate
@@ -42,7 +42,7 @@ npm test
 
 ## 发布
 
-只由维护者打 tag 触发 `release.yml`。模型不得执行 `npm publish`、不得改版本号（除非在 `release/` 分支上且被明确要求）。
+默认由维护者打 tag 触发 `release.yml`。只有本仓与实际采用的中心流程均允许、且维护者对已进入 `main` 的版本另行书面授权（指定 `owner/repo`、版本、tag 和完整 `main` SHA）时，代理才可按中心流程创建一次指定版本 tag；由正式工作流发布并回读验收。模型不得执行 `npm publish`、不得改版本号（除非在 `release/` 分支上且被明确要求）。
 
 <!-- dsh-review-policy:v1:start -->
 ## Code Review Rules
