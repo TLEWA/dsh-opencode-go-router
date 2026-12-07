@@ -133,6 +133,37 @@ test('measureStream records TTFT, throughput and finish', async () => {
   assert.deepEqual(notes, ['s1']);
 });
 
+test('typed failure and cancellation preserve chunks and the monitor nudge without recording partial usage', async () => {
+  for (const kind of ['stop', 'error', 'aborted']) {
+    const samples = [];
+    const notes = [];
+    const chunks = [
+      { type: 'text-delta', delta: 'partial text' },
+      { type: 'usage', usage: { inputTokens: 30, outputTokens: 6, cacheReadTokens: 70 } },
+      { type: 'finish', reason: { kind } },
+    ];
+    const state = {
+      startedAt: Date.now() - 1000,
+      sessionId: 's1',
+      config: { maxSamples: 20 },
+      store: { recordSample(id, sample) { samples.push({ id, sample }); } },
+      monitor: { noteRequestFinished(id) { notes.push(id); } },
+      logger: quiet,
+    };
+    async function* source() {
+      yield chunks[0];
+      await delay(10);
+      yield chunks[1];
+      yield chunks[2];
+    }
+    const seen = [];
+    for await (const chunk of measureStream(source(), state)) seen.push(chunk);
+    assert.deepEqual(seen, chunks, kind);
+    assert.deepEqual(notes, ['s1'], kind);
+    assert.equal(samples.length, kind === 'stop' ? 1 : 0, kind);
+  }
+});
+
 test('measureStream ignores a stream without finish or usage', async () => {
   const samples = [];
   const state = {
