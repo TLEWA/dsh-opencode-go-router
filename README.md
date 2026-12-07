@@ -137,6 +137,8 @@ dsh plugin add dsh-opencode-go-router --profile <profile>
 | `poolMaxEntries` | `50` | 池中 code 上限；超出时先淘汰最久不活跃者。 |
 | `poolDigestChunkChars` | `512` | 每个前缀摘要块的字符数。 |
 | `poolDigestMaxChars` | `262144` | 参与摘要的前缀最大字符数。 |
+请求统计仍保留速度与用量；只有请求头实际使用当前路由时，样本才参与轮换预测、热路由池及首请求判断。
+
 
 ## 状态路由
 

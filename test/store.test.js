@@ -278,6 +278,27 @@ test('RouterStore snapshots the first request on the adoption event', async (t) 
   assert.equal(event.firstRequest.hitPct, 90);
 });
 
+test('unobserved, different, or replaced routes keep only global diagnostics', async (t) => {
+  const store = new RouterStore({ statePath: path.join(tempDir(t), 'state.json'), logger: quiet });
+  const sample = { ttftMs: 1000, tps: 100, at: 3000 };
+  store.setRoute('s', { value: 'ses_a', rotatedAt: 1000, awaitingFirstRequest: true, samples: [] });
+  store.recordSample('s', sample, 20, null);
+  store.recordSample('s', sample, 20, { value: 'ses_other', rotatedAt: 1000 });
+  const old = store.routeFor('s');
+  store.setRoute('s', { value: 'ses_a', rotatedAt: 2000, awaitingFirstRequest: true, samples: [] });
+  store.recordSample('s', sample, 20, old);
+  assert.equal(store.recentRequests().length, 3);
+  assert.equal(store.samplesFor('s').length, 0);
+  assert.equal(store.routeSamples(store.routeFor('s')).length, 0);
+  assert.equal(store.routeFor('s').awaitingFirstRequest, true);
+  store.recordSample('s', sample, 20, store.routeFor('s'));
+  assert.equal(store.recentRequests().length, 4);
+  assert.equal(store.samplesFor('s').length, 1);
+  assert.equal(store.routeSamples(store.routeFor('s')).length, 1);
+  assert.equal(store.routeFor('s').awaitingFirstRequest, false);
+  await store.dispose();
+});
+
 test('RouterStore ignores non-finite and blank values', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-router-store-'));
   try {

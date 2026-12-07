@@ -137,6 +137,8 @@ Because the plugin entry point reloads `lib/impl.js` with a cache-busting query 
 | `poolMaxEntries` | `50` | Maximum pooled codes; the least recently active is evicted first. |
 | `poolDigestChunkChars` | `512` | Characters per prefix-digest chunk. |
 | `poolDigestMaxChars` | `262144` | Maximum prefix characters hashed into a digest. |
+Request statistics still include speed and usage. A sample informs rotation, the warm-route pool, or first-request evidence only if the outgoing header used the current route.
+
 
 ## Status route
 
