@@ -28,7 +28,7 @@ OpenCode Go 用 `x-opencode-session` 请求头把一条会话钉在某个上游�
 
 ## 工作方式
 
-- **实测缓存证据。** 它包装合格请求的 `llm/stream`，读取最后一个 `usage` 块。一次请求的缓存命中率是 `cacheReadTokens / (inputTokens + cacheReadTokens)`；新输入加缓存读取量就是上游实际计费的提示词长度。样本保存 TTFT、输出吞吐（token/秒）、提示词 token 数、缓存读取量和命中率；每个 DSH 会话使用最近 `sampleSize` 个有效样本。
+- **实测缓存证据。** 它包装合格请求的 `llm/stream`，读取最后一个 `usage` 块。一次请求的缓存命中率是 `cacheReadTokens / (inputTokens + cacheReadTokens)`；新输入加缓存读取量就是上游实际计费的提示词长度。样本保存 TTFT、输出吞吐（token/秒）、提示词 token 数、缓存读取量和命中率；每个 DSH 会话使用最近 `sampleSize` 个有效样本。明确以错误或取消结束的流即使已经输出且返回用量，也不计为有效样本；原始流仍照常转发。
 - **折叠账本（仅作诊断，可选）。** 它同时读取 billion-context 的会话状态文件（`sessions/openai/<host>_<sha256(conversationId).slice(0,24)>.json`），跟踪 `metadata.cacheLedger.folds`。billion-context 的 `conversationId` 取自优先级最高的会话请求头，在 DSH 里是 `x-bili-plugin-conversation`（DSH 会话 id）；`x-opencode-session` 的优先级更低，所以轮换它不会改变文件名。最新的折叠只作为“刚才那次大冷请求是重建”的证据，不再直接触发轮换。插件不修改自身之外的任何文件：0.5.0 移除了 0.4.0 那个需要给 billion-context 打补丁的折叠前衔接。
 - **适用范围。** 只处理来自已配置 provider（默认 `opencode-go`）且模型 id 以 `deepseek` 开头（大小写不敏感）的请求。`models` 可以收窄到具体的 DeepSeek id。其他模型被忽略；如果最近一次普通会话请求用的是不合格的模型，则跳过轮换。声明了 `purpose` 的辅助请求不会改变这一状态。
 - **预测。** 在合格请求发出前，插件按以下顺序预测它的缓存命中：系统提示词变化或消息历史变短 → 0%；还没有任何实测请求 → 未知，绝不轮换；空闲达到 `cacheTtlMs`（默认 1 小时）→ 0%；上次命中 `>=` 80% → 沿用；上次请求完整 prefill 了大前缀（`>=` `prefillMinTokens` 且命中低）→ 按热处理（实测 95–99%），因为那次 prefill 已经把前缀写进缓存（即折叠重建的情形）；这是概率判断，不是保证——若那条请求实际仍冷，下一条会按 cache-miss-persists 判冷并轮换；其余情况沿用上次实测命中，命中 `<=` `cacheHitThresholdPct` 即判冷。

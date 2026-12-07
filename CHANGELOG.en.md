@@ -3,6 +3,10 @@
 All notable changes to this project are documented here. Versioning follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- Streams that explicitly end in error or cancellation no longer use partial output and usage as routing performance samples or consume the first-request marker. Successful streams and event forwarding are unchanged.
+
 ## [0.7.1] - 2026-11-11
 
 - An unknown cache-hit rate is no longer treated as 0%: a sample's hit rate is used only when it is actually present (a measured 0% still counts as 0%), otherwise it falls back to token usage. The request list and statistics skip unknown values too, so "not measurable" is not shown as 0% or averaged in as a miss.
