@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { RouterStore } from '../lib/store.js';
+import { HOST_BASELINE, RouterStore } from '../lib/store.js';
 
 const quiet = { info() {}, warn() {}, error() {}, debug() {} };
 
@@ -396,4 +396,21 @@ test('RouterStore dispose retries a failed flush once and still persists', async
   const saved = JSON.parse(fs.readFileSync(statePath, 'utf8'));
   assert.equal(saved.routes['session-1'].value, 'ses_abc');
   assert.deepEqual(fs.readdirSync(dir).filter((name) => name.includes('.tmp-')), []);
+});
+
+test('observed host baseline seeds prediction only while session is route-less', async (t) => {
+  const store = new RouterStore({ statePath: path.join(tempDir(t), 'state.json'), logger: quiet });
+  const sample = { ttftMs: 1000, tps: 30, at: 3000 };
+  store.recordSample('s', sample, 20, null);
+  store.recordSample('s', sample, 20, HOST_BASELINE);
+  assert.equal(store.samplesFor('s').length, 1);
+  assert.equal(store.routeFor('s'), null);
+  store.setRoute('s', { value: 'ses_a', rotatedAt: 2000, awaitingFirstRequest: true, samples: [] });
+  const before = store.samplesFor('s').length;
+  store.recordSample('s', sample, 20, HOST_BASELINE);
+  assert.equal(store.samplesFor('s').length, before);
+  assert.equal(store.recentRequests().length, 3);
+  assert.equal(store.routeSamples(store.routeFor('s')).length, 0);
+  assert.equal(store.routeFor('s').awaitingFirstRequest, true);
+  await store.dispose();
 });

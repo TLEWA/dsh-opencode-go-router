@@ -5,7 +5,7 @@ All notable changes to this project are documented here. Versioning follows
 
 ## [Unreleased]
 
-- Keep aggregate request diagnostics, but require the observed request header to match the current route before updating routing predictions, the warm pool, or first-request evidence.
+- Keep aggregate request diagnostics, but require the observed request header to match the current route before updating route samples, the warm pool, or first-request evidence. With the pool disabled, observed host requests can inform session prediction before the first managed route is assigned.
 
 ## [0.7.1] - 2026-11-11
 
