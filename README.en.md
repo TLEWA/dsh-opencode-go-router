@@ -54,7 +54,7 @@ Only codes that already have a prefix digest, at least `poolSampleSize` bound sa
 
 **Effect.** The pool page compares the first request after an adoption with the first request of a fresh (`pool-initial`) session. The comparison uses a persisted first-request marker; for an adopted event it also uses the first-request snapshot stored on the pool event, so a first request that has left the 200-entry request log is still measured from that snapshot. An adopted event recorded before snapshots existed whose first request has also left the log, or a baseline whose first request left the log, is skipped instead of being replaced by a later warm request. It reports adopted and baseline counts, average first-request hit, average match, and `deltaPct` in percentage points. A route created before 0.6 without a digest stays active until its session sends its next request. `poolMaxEntries` caps the pool; the least recently active pooled code is evicted first, and an evicted code stays out until its session becomes active again.
 
-With the pool enabled, the first eligible request of a session creates a persisted route even when no rotation is needed. That route is what the pool later owns and hands over. Set `poolEnabled: false` to keep the pre-0.6 behavior, where only a rotation created a route and unrotated sessions kept the header supplied by the host or a companion injector.
+With the pool enabled, the first eligible request of a session creates a persisted route even when no rotation is needed. That route is what the pool later owns and hands over. Set `poolEnabled: false` to keep the pre-0.6 behavior, where only a rotation created a route and unrotated sessions kept the header supplied by the host or a companion injector. Observed host requests can inform session prediction without contributing to any route or warm pool.
 
 ## Requirements
 
@@ -137,6 +137,8 @@ Because the plugin entry point reloads `lib/impl.js` with a cache-busting query 
 | `poolMaxEntries` | `50` | Maximum pooled codes; the least recently active is evicted first. |
 | `poolDigestChunkChars` | `512` | Characters per prefix-digest chunk. |
 | `poolDigestMaxChars` | `262144` | Maximum prefix characters hashed into a digest. |
+Request statistics still include speed and usage. A sample informs rotation, the warm-route pool, or first-request evidence only if the outgoing header used the current route.
+
 
 ## Status route
 
